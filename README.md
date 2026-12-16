@@ -49,6 +49,8 @@ This module does not yet support arms.
     - 10 (default), 25, 50, 100, 150, 200, 500
 - Additional filters for call list:
     - Allows to filter the whole data table by one variable, this must be a dropdown.
+    - A second additional filter can be selected the same way (Select a second additional filter for Call List). Its dropdown is shown next to the first one.
+    - When several filters have a value, a record is listed only if it matches all of them: one of the checked primary filter boxes, the first dropdown and the second dropdown.
 - Specify time ranges for contact attempts
     - time ranges for am, pm and evening (e.g. 18:00-23:59)
 - Select the fields to display

@@ -15,7 +15,9 @@ const initialized = ref(false)
 const filters = ref({
     checkboxSelections: orca.pageState?.checkboxSelections || {},
     dropdownSelections: {
-        ddlfilter: orca.pageState?.dropdownSelections?.ddlfilter || ''
+        ddlfilter: orca.pageState?.dropdownSelections?.ddlfilter || '',
+        // A saved value is restored only if the second dropdown still offers it (the server checks the same)
+        ddlfilter2: savedChoiceOrBlank(orca.config?.filterField2, orca.pageState?.dropdownSelections?.ddlfilter2)
     }
 })
 
@@ -40,17 +42,27 @@ const globalFilterFields = computed(() => {
 
 const primaryFilterOptions = computed(() => Object.values(config.value?.primaryFilterMetadata || {}))
 const legendItems = computed(() => primaryFilterOptions.value.filter(item => item.status))
-const filterFieldOptions = computed(() => {
-    const ff = config.value?.filterField
+function filterOptionsFor(ff) {
     if (!ff?.fieldValues) return []
     return Object.entries(ff.fieldValues).map(([key, label]) => ({ value: key, label }))
-})
+}
+// The saved value if it is one of the filter field's choices, otherwise ''. After the setting is cleared, pointed at
+// another field, or a choice is removed, a saved value could be one the dropdown can't show.
+function savedChoiceOrBlank(ff, saved) {
+    const value = (saved === undefined || saved === null) ? '' : String(saved)
+    return filterOptionsFor(ff).some(opt => opt.value === value) ? value : ''
+}
+const filterFieldOptions = computed(() => filterOptionsFor(config.value?.filterField))
+const filterFieldOptions2 = computed(() => filterOptionsFor(config.value?.filterField2))
 
 const hasActiveFilters = computed(() => {
     const hasCheckbox = Object.values(filters.value.checkboxSelections).some(v => v === true)
     const ddVal = filters.value.dropdownSelections?.ddlfilter
     const hasDropdown = ddVal !== '' && ddVal !== undefined && ddVal !== null
-    return hasCheckbox || hasDropdown
+    // ddlfilter2 is always '' or one of the second dropdown's choices (see savedChoiceOrBlank)
+    const ddVal2 = filters.value.dropdownSelections?.ddlfilter2
+    const hasDropdown2 = ddVal2 !== '' && ddVal2 !== undefined && ddVal2 !== null
+    return hasCheckbox || hasDropdown || hasDropdown2
 })
 
 const flattenedRecords = computed(() => {
@@ -169,7 +181,8 @@ async function fetchData() {
             configIndex: config.value?.configIndex ?? 0,
             filters: {
                 primaryFilterIds,
-                extraFilterValue: filters.value.dropdownSelections?.ddlfilter || ''
+                extraFilterValue: filters.value.dropdownSelections?.ddlfilter || '',
+                extraFilterValue2: filters.value.dropdownSelections?.ddlfilter2 || ''
             }
         })
 
@@ -216,17 +229,32 @@ onMounted(async () => {
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <h5 class="mb-0">{{ config?.displayTitle || 'Call List' }}</h5>
 
-                    <div v-if="config?.filterField">
-                        <label class="form-label fw-bold mb-1 d-block">{{ config.filterField.fieldLabel }}</label>
-                        <select
-                            class="form-select w-auto"
-                            v-model="filters.dropdownSelections.ddlfilter"
-                        >
-                            <option value="">--</option>
-                            <option v-for="opt in filterFieldOptions" :key="opt.value" :value="opt.value">
-                                {{ opt.label }}
-                            </option>
-                        </select>
+                    <div v-if="config?.filterField || config?.filterField2" class="d-flex flex-wrap gap-3">
+                        <div v-if="config?.filterField">
+                            <label class="form-label fw-bold mb-1 d-block">{{ config.filterField.fieldLabel }}</label>
+                            <select
+                                class="form-select w-auto"
+                                v-model="filters.dropdownSelections.ddlfilter"
+                            >
+                                <option value="">--</option>
+                                <option v-for="opt in filterFieldOptions" :key="opt.value" :value="opt.value">
+                                    {{ opt.label }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div v-if="config?.filterField2">
+                            <label class="form-label fw-bold mb-1 d-block">{{ config.filterField2.fieldLabel }}</label>
+                            <select
+                                class="form-select w-auto"
+                                v-model="filters.dropdownSelections.ddlfilter2"
+                            >
+                                <option value="">--</option>
+                                <option v-for="opt in filterFieldOptions2" :key="opt.value" :value="opt.value">
+                                    {{ opt.label }}
+                                </option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 

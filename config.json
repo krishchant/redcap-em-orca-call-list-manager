@@ -124,6 +124,12 @@
           "type": "field-list"
         },
         {
+          "key": "display_filter_fields_2",
+          "name": "Select a second additional filter for Call List (dropdown)",
+          "required": false,
+          "type": "field-list"
+        },
+        {
           "key": "display_entries_number",
           "name": "Select default number of entries to show",
           "required": false,
